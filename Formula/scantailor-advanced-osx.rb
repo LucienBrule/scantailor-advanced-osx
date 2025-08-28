@@ -2,7 +2,7 @@ class ScantailorAdvancedOsx < Formula
   desc "Homebrew formula and App bundler for Scantailor (Advanced)"
   homepage "https://github.com/LucienBrule/scantailor-advanced-osx"
   license ""
-  head "https://github.com/LucienBrule/scantailor-advanced-osx.git"
+  head "https://github.com/LucienBrule/scantailor-advanced.git", branch: "main"
 
   depends_on "boost"
   depends_on "qt6"
@@ -11,6 +11,7 @@ class ScantailorAdvancedOsx < Formula
   depends_on "jpeg"
   depends_on "zlib"
   depends_on "cmake" => :build
+  depends_on "pkg-config" => :build
 
   def install
     vtag="#release@#{version} (build #{Time.now.utc.strftime("%Y%m%d")})"
@@ -25,11 +26,16 @@ class ScantailorAdvancedOsx < Formula
       inreplace "version.h", /#define VERSION "([^"]*)"/, "#define VERSION \"\\1#{vtag}\""
     end
 
-    inreplace "src/foundation/Proximity.h", "#include <limits>", "#include <limits>\n#include <algorithm>"
-    inreplace "src/core/Utils.h", "#include <QString>", "#include <QString>\n#include <QObject>"
+    if File.exist?("src/foundation/Proximity.h")
+      inreplace "src/foundation/Proximity.h", "#include <limits>", "#include <limits>\n#include <algorithm>"
+    end
+    if File.exist?("src/core/Utils.h")
+      inreplace "src/core/Utils.h", "#include <QString>", "#include <QString>\n#include <QObject>"
+    end
 
+    qt_prefix = Formula["qt6"].opt_prefix
     mkdir "build" do
-      system "cmake", "..", *std_cmake_args
+      system "cmake", "..", "-DCMAKE_PREFIX_PATH=#{qt_prefix}", *std_cmake_args
       system "make"
       system "make", "install"
     end
